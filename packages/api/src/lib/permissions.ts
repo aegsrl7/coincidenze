@@ -15,6 +15,7 @@ export const PERMISSION_AREAS = [
   { key: 'edizioni', label: 'Edizioni e pagine pubbliche', actions: ['edit'] },
   { key: 'riunioni', label: 'Riunioni', actions: ['view', 'edit'] },
   { key: 'spunti', label: 'Spunti', actions: ['view', 'edit', 'delete'] },
+  { key: 'scambio', label: 'Scambio file', actions: ['view', 'edit', 'delete'] },
   { key: 'note', label: 'Note interne', actions: ['view'] },
   { key: 'utenti', label: 'Utenti e ruoli', actions: ['manage'] },
 ] as const
@@ -40,6 +41,9 @@ export const PERMISSION_HINTS: Record<string, string> = {
   'spunti.view': 'Legge le pagine degli spunti e ci scrive commenti',
   'spunti.edit': 'Crea pagine e sottopagine e ne modifica testo ed etichette',
   'spunti.delete': 'Elimina pagine (con le sottopagine) e i commenti degli altri',
+  'scambio.view': 'Vede e scarica i PDF e le immagini della sezione',
+  'scambio.edit': 'Carica file ed elimina i propri',
+  'scambio.delete': 'Elimina anche i file caricati dagli altri',
   'utenti.manage': 'Invita utenti, assegna ruoli, modifica i permessi',
 }
 

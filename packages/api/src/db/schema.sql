@@ -319,6 +319,19 @@ CREATE TABLE IF NOT EXISTS pages (
 CREATE INDEX IF NOT EXISTS idx_pages_edition ON pages(edition_id);
 CREATE INDEX IF NOT EXISTS idx_pages_parent ON pages(parent_id);
 
+-- Scambio file tra organizzazione e agenzia (permesso scambio.view): privati, in R2 sotto scambio/
+CREATE TABLE IF NOT EXISTS shared_files (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  r2_key TEXT NOT NULL,
+  uploaded_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_shared_files_created ON shared_files(created_at);
+
 -- Commenti: in fondo alla pagina, oppure agganciati a un pezzo di testo (anchor_*) con risposte
 CREATE TABLE IF NOT EXISTS page_comments (
   id TEXT PRIMARY KEY,
@@ -371,6 +384,6 @@ CREATE INDEX IF NOT EXISTS idx_user_tokens_user ON user_tokens(user_id);
 -- Ruoli iniziali
 INSERT OR IGNORE INTO roles (id, name, description, permissions, is_system, sort_order) VALUES
   ('role-admin', 'Amministratore', 'Tutti i permessi, compresa la gestione di utenti e ruoli. Non si modifica.', '[]', 1, 0),
-  ('role-organizzazione', 'Organizzazione', 'Tutto tranne utenti, ruoli e impostazioni delle edizioni.', '["programma.view","programma.edit","programma.delete","artisti.view","artisti.edit","artisti.delete","media.view","media.edit","media.delete","editoriale.view","editoriale.edit","editoriale.delete","accrediti.view","accrediti.checkin","accrediti.delete","spuntino.view","spuntino.edit","spuntino.delete","menu.edit","categorie.edit","team.view","team.edit","note.view","spunti.view","spunti.edit","spunti.delete"]', 0, 1),
-  ('role-agenzia', 'Agenzia', 'Agenzia social e marketing: programma, artisti, media, piano editoriale e spunti. Vede e modifica, non elimina, non vede le note interne.', '["programma.view","programma.edit","artisti.view","artisti.edit","media.view","media.edit","editoriale.view","editoriale.edit","spunti.view","spunti.edit"]', 0, 2),
+  ('role-organizzazione', 'Organizzazione', 'Tutto tranne utenti, ruoli e impostazioni delle edizioni.', '["programma.view","programma.edit","programma.delete","artisti.view","artisti.edit","artisti.delete","media.view","media.edit","media.delete","editoriale.view","editoriale.edit","editoriale.delete","accrediti.view","accrediti.checkin","accrediti.delete","spuntino.view","spuntino.edit","spuntino.delete","menu.edit","categorie.edit","team.view","team.edit","note.view","spunti.view","spunti.edit","spunti.delete","scambio.view","scambio.edit","scambio.delete"]', 0, 1),
+  ('role-agenzia', 'Agenzia', 'Agenzia social e marketing: programma, artisti, media, piano editoriale e spunti. Vede e modifica, non elimina, non vede le note interne.', '["programma.view","programma.edit","artisti.view","artisti.edit","media.view","media.edit","editoriale.view","editoriale.edit","spunti.view","spunti.edit","scambio.view","scambio.edit"]', 0, 2),
   ('role-checkin', 'Check-in', 'Scanner dei biglietti all''ingresso, per i volontari il giorno dell''evento.', '["accrediti.checkin"]', 0, 3);

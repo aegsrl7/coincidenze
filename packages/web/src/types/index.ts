@@ -329,6 +329,17 @@ export interface Page {
 export type PageInput = Pick<Page, 'title' | 'content_json' | 'content_text' | 'tags' | 'version'>
 
 /** Commento in fondo alla pagina, oppure discussione su un pezzo di testo (anchor_*) con le sue risposte */
+export interface SharedFile {
+  id: string
+  name: string
+  note: string
+  mime: string
+  size: number
+  uploaded_by: string | null
+  uploaded_by_name: string | null
+  created_at: string
+}
+
 export interface PageComment {
   id: string
   page_id: string

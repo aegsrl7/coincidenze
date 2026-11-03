@@ -26,6 +26,7 @@ import type {
   MeetingInput,
   Page,
   PageListItem,
+  SharedFile,
   PageInput,
   PageComment,
   CommentAnchorInput,
@@ -131,6 +132,22 @@ export const api = {
   deleteMeeting: (id: string) => request<Ok>(`/meetings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Spunti (spunti.view / spunti.edit / spunti.delete; i commenti chiedono solo spunti.view)
+  getSharedFiles: () => request<SharedFile[]>('/files'),
+  /** Il corpo è il file: una richiesta sola, senza multipart */
+  uploadSharedFile: async (file: File, note: string): Promise<SharedFile> => {
+    const res = await fetch(`${API_BASE}/files?name=${encodeURIComponent(file.name)}&note=${encodeURIComponent(note)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      credentials: 'include',
+      body: file,
+    })
+    if (!res.ok) throw await errorFromResponse(res, `Errore upload (${res.status})`)
+    return res.json()
+  },
+  deleteSharedFile: (id: string) => request<Ok>(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  /** Passa dal login: funziona solo per chi ha il permesso, in link e anteprime */
+  sharedFileUrl: (id: string, download = false) => `${API_BASE}/files/${encodeURIComponent(id)}/content${download ? '?download=1' : ''}`,
+
   getPages: (editionSlug?: string | null) => request<PageListItem[]>(withEdition('/pages', editionSlug)),
   getPage: (id: string) => request<Page>(`/pages/${encodeURIComponent(id)}`),
   createPage: (data: { title?: string; parent_id?: string | null; tags?: string[] }, editionSlug?: string | null) =>

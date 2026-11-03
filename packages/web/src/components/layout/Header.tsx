@@ -19,6 +19,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/ruoli': 'Ruoli e permessi',
   '/admin/riunioni': 'Riunioni',
   '/admin/spunti': 'Spunti',
+  '/admin/scambio': 'Scambio file',
   '/admin/account': 'Il mio account',
 }
 
@@ -49,7 +50,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const showSelector = SCOPED_PATHS.has(location.pathname)
 
   return (
-    <header className="flex h-14 items-center gap-2 sm:gap-4 border-b border-navy/10 bg-crema/80 px-3 sm:px-4 backdrop-blur-sm shrink-0">
+    <header className="relative z-30 flex h-14 items-center gap-2 sm:gap-4 border-b border-navy/10 bg-crema/80 px-3 sm:px-4 backdrop-blur-sm shrink-0">
       <Button
         variant="ghost"
         size="icon"

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Env } from '../index'
 import { deny } from '../middleware/auth'
 import { canAny } from '../lib/session'
+import { SHARED_PREFIX } from './files'
 
 export const uploadRoutes = new Hono<Env>()
 
@@ -86,6 +87,8 @@ uploadRoutes.post('/upload', async (c) => {
 // GET /api/media-file/:key — serve file from R2 (public)
 uploadRoutes.get('/media-file/:key', async (c) => {
   const key = c.req.param('key')
+  // I file di scambio stanno nello stesso bucket ma sono privati: si leggono solo da /api/files
+  if (key.startsWith(SHARED_PREFIX)) return c.json({ error: 'File non trovato' }, 404)
   const object = await c.env.MEDIA_BUCKET.get(key)
 
   if (!object) {

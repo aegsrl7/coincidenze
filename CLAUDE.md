@@ -97,6 +97,9 @@ Pagine e sottopagine in stile Notion, per edizione: `/admin/spunti` (albero, ric
 - Le due schermate sono caricate con `React.lazy` (`App.tsx`): Tiptap (circa 430 KB) non entra nel bundle principale.
 - **Commenti sul testo** (migration 0012): si seleziona un pezzo e compare "Commenta", anche in sola lettura. Il commento radice salva il pezzo come citazione più 32 caratteri di contesto prima e dopo (`anchor_*`), non come posizione, e il testo della pagina non cambia. `features/spunti/commentAnchors.ts` lo ritrova a ogni modifica e lo evidenzia con una decorazione di ProseMirror; se la citazione sparisce la discussione resta nell'elenco con "Il testo commentato è cambiato". Le risposte hanno `parent_id` (un solo livello); "Risolto" (PATCH) toglie l'evidenziazione.
 
+### Scambio file
+`/admin/scambio`: PDF e immagini tra l'organizzazione e l'agenzia, in un solo elenco non legato all'edizione. Permessi `scambio.view` (vede e scarica), `scambio.edit` (carica ed elimina i propri), `scambio.delete` (elimina anche quelli degli altri); la migration 0014 li dà a Organizzazione (tutti) e Agenzia (view + edit). Tabella `shared_files`, rotte `/api/files` (`routes/files.ts`). I file stanno nel bucket R2 dei media sotto `scambio/` e sono privati: si leggono solo da `/api/files/:id/content` con il permesso, e `/api/media-file` rifiuta quel prefisso. Il tipo si riconosce dai primi byte (PDF, JPG, PNG, WEBP, GIF, HEIC), massimo 50 MB; il corpo della POST è il file stesso, senza multipart.
+
 ### Header di sicurezza
 CSP e Permissions-Policy del sito stanno in `packages/web/public/_headers`. Librerie e font sono nel bundle (html5-qrcode, qrcode-generator, Fontsource): niente CDN per gli script. Esterni ammessi: Cloudflare Web Analytics, player YouTube/Vimeo/SoundCloud (react-player), iframe di Google Maps, immagini QR da api.qrserver.com. Una nuova risorsa esterna va aggiunta alla CSP, altrimenti il browser la blocca senza errori visibili.
 

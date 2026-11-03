@@ -21,6 +21,7 @@ import { rolesRoutes } from './routes/roles'
 import { pushRoutes } from './routes/push'
 import { meetingsRoutes } from './routes/meetings'
 import { pagesRoutes, pageCommentsRoutes } from './routes/pages'
+import { filesRoutes } from './routes/files'
 import { notifyPermission } from './lib/push'
 import { requirePermission } from './middleware/auth'
 import { loadSessionUser, type SessionUser } from './lib/session'
@@ -133,6 +134,7 @@ app.use('/api/meetings/*', requirePermission({ read: 'riunioni.view', write: 'ri
 app.use('/api/pages/*', requirePermission({ read: 'spunti.view', write: 'spunti.edit', remove: 'spunti.delete' }))
 // Commentare chiede solo di vedere le pagine; chi cancella cosa lo decide la rotta
 app.use('/api/page-comments/*', requirePermission({ read: 'spunti.view', write: 'spunti.view' }))
+app.use('/api/files/*', requirePermission({ read: 'scambio.view', write: 'scambio.edit' }))
 
 // Routes
 app.route('/api/events', eventsRoutes)
@@ -150,6 +152,7 @@ app.route('/api/roles', rolesRoutes)
 app.route('/api/meetings', meetingsRoutes)
 app.route('/api/pages', pagesRoutes)
 app.route('/api/page-comments', pageCommentsRoutes)
+app.route('/api/files', filesRoutes)
 // Notifiche sul telefono: ogni utente loggato gestisce i propri dispositivi
 app.route('/api/push', pushRoutes)
 

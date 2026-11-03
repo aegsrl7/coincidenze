@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   MessagesSquare,
   NotebookPen,
+  FolderUp,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -39,6 +40,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: '/admin/piano-editoriale', icon: FileText, label: 'Piano Editoriale', permission: 'editoriale.view' },
   { to: '/admin/riunioni', icon: MessagesSquare, label: 'Riunioni', permission: 'riunioni.view' },
   { to: '/admin/spunti', icon: NotebookPen, label: 'Spunti', permission: 'spunti.view' },
+  { to: '/admin/scambio', icon: FolderUp, label: 'Scambio file', permission: 'scambio.view' },
   { to: '/admin/edizioni', icon: Layers, label: 'Edizioni', permission: 'edizioni.edit' },
   { to: '/admin/utenti', icon: UserCog, label: 'Utenti', permission: 'utenti.manage' },
   { to: '/admin/ruoli', icon: ShieldCheck, label: 'Ruoli e permessi', permission: 'utenti.manage' },

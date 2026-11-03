@@ -17,6 +17,7 @@ import { AccreditiGate } from '@/features/accrediti/AccreditiGate'
 import { AdminAccreditiPage } from '@/features/accrediti/AdminAccreditiPage'
 import { CheckInPage } from '@/features/accrediti/CheckInPage'
 import { AdminSpuntinoPage } from '@/features/spuntino/AdminSpuntinoPage'
+import { ScambioPage } from '@/features/scambio/ScambioPage'
 import { SpuntinoGate } from '@/features/spuntino/SpuntinoGate'
 import { ArtistDetailPage } from '@/features/artists/ArtistDetailPage'
 import { AdminMenuPage } from '@/features/menu/AdminMenuPage'
@@ -50,6 +51,7 @@ const ADMIN_PAGES: Record<string, ReactNode> = {
   '/admin/piano-editoriale': <PianoEditorialePage />,
   '/admin/riunioni': <RiunioniPage />,
   '/admin/spunti': <Lazy><SpuntiPage /></Lazy>,
+  '/admin/scambio': <ScambioPage />,
   '/admin/edizioni': <AdminEdizioniPage />,
   '/admin/utenti': <UtentiPage />,
   '/admin/ruoli': <RuoliPage />,
