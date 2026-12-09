@@ -1,6 +1,20 @@
-"""Trascrizione delle riunioni in locale: Whisper (mlx, Apple Silicon) + riconoscimento dei parlanti (pyannote).
+"""Trascrizione delle riunioni in locale: Cohere Transcribe 2 per il testo, pyannote per i parlanti,
+Parakeet come seconda trascrizione di controllo. Whisper (mlx) resta come alternativa con --engine whisper.
 
-L'audio non esce dal Mac. Ambiente Python separato (fuori dal repo):
+L'audio non esce dal Mac.
+
+Testo, motore base dal 9 dicembre 2026: Cohere Transcribe 2 con il programma in C di antirez, su Metal.
+    git clone https://github.com/antirez/cohere-asr.c ~/.local/share/cohere-asr
+    cd ~/.local/share/cohere-asr && git checkout eb75eec && make -j metal && ./download_model.py 2b
+Servono gli strumenti a riga di comando di Xcode; il modello pesa 4,3 GB. Un'altra cartella si indica con
+COHERE_ASR_DIR. Cohere non accetta un elenco di nomi da suggerire: i nomi propri vanno controllati a mano.
+Quel programma non ha un file di licenza: si usa in locale, il suo codice non va copiato in questo repository.
+
+Controllo: Parakeet scrive una seconda trascrizione (parakeet.json e controllo-parakeet.txt) per verificare
+cifre e nomi. Se il programma manca si va avanti senza.
+    ~/.local/bin/uv tool install parakeet-mlx
+
+Parlanti e Whisper, ambiente Python separato (fuori dal repo):
     ~/.local/bin/uv venv ~/.venvs/coincidenze-trascrizione --python 3.11
     ~/.local/bin/uv pip install --python ~/.venvs/coincidenze-trascrizione/bin/python \
         mlx-whisper "pyannote.audio>=3.3,<4" "torch==2.8.*" "torchaudio==2.8.*" "huggingface_hub<0.26"
@@ -13,20 +27,27 @@ pyannote/speaker-diarization-3.1 e pyannote/segmentation-3.0) salvato in ~/.conf
 Senza token si ottiene solo il testo, senza parlanti.
 
 Uso:
-    ~/.venvs/coincidenze-trascrizione/bin/python tools/trascrizione/trascrivi.py AUDIO [AUDIO ...] --out CARTELLA [--speakers 3]
+    ~/.venvs/coincidenze-trascrizione/bin/python tools/trascrizione/trascrivi.py AUDIO [AUDIO ...] --out CARTELLA \
+        [--speakers 3] [--engine whisper] [--no-control]
 
 Più file (es. una riunione registrata in due parti) vengono uniti nell'ordine dato: i parlanti
 restano coerenti su tutta la riunione e i tempi partono dall'inizio della prima parte.
 
 Ogni passo salva il suo risultato nella cartella e viene saltato se c'è già:
-    audio.wav (16 kHz mono) → whisper.json → diarization.json → trascrizione.md
+    audio.wav (16 kHz mono) → cohere-2b.json (o whisper.json) → parakeet.json → diarization.json → trascrizione.md
 """
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
+COHERE_DIR = Path(os.environ.get('COHERE_ASR_DIR') or Path.home() / '.local' / 'share' / 'cohere-asr')
+COHERE_MODEL = 'cohere-transcribe-2.0'
+PARAKEET_MODEL = 'mlx-community/parakeet-tdt-0.6b-v3'
 MODEL = 'mlx-community/whisper-large-v3-turbo'
 TOKEN_FILE = Path.home() / '.config' / 'coincidenze' / 'hf_token'
 PROMPT = ('Riunione organizzativa di COINCIDENZE a Marsam Locanda, Bene Vagienna. '
@@ -56,6 +77,53 @@ def transcribe(wav: Path, out: Path, prompt: str) -> list[dict]:
                                         initial_prompt=prompt, condition_on_previous_text=False, verbose=False)
         path.write_text(json.dumps(result['segments'], ensure_ascii=False))
     return json.loads(path.read_text())
+
+
+def transcribe_cohere(wav: Path, out: Path) -> list[dict]:
+    path = out / 'cohere-2b.json'
+    if not path.exists():
+        exe = COHERE_DIR / 'cohere_asr_metal'
+        if not exe.exists():
+            sys.exit(f'Manca {exe}: le istruzioni sono in cima a questo file. In alternativa: --engine whisper.')
+        # --timestamps dà un oggetto JSON con text e words; i messaggi del programma restano su stderr.
+        # Se il testo non sta nel limite del modello il programma esce con errore, non tronca.
+        result = subprocess.run([str(exe), '-d', str(COHERE_DIR / COHERE_MODEL), '-i', str(wav),
+                                 '--language', 'it', '--timestamps'], check=True, stdout=subprocess.PIPE, text=True)
+        line = result.stdout.strip().splitlines()[0]
+        json.loads(line)
+        path.write_text(line + '\n')
+    data = json.loads(path.read_text().splitlines()[0])
+    # Stessa forma dei segmenti di Whisper, così merge() non cambia. Le parole di Cohere arrivano senza
+    # lo spazio davanti e merge() le concatena così come sono.
+    words = [{'word': ' ' + w, 'start': start, 'end': end} for w, start, end in data['words']]
+    if not words:
+        return []
+    return [{'text': data['text'], 'start': words[0]['start'], 'end': words[-1]['end'], 'words': words}]
+
+
+def control(wav: Path, out: Path) -> None:
+    """Seconda trascrizione con Parakeet, senza parlanti: serve a controllare cifre e nomi."""
+    path = out / 'parakeet.json'
+    if not path.exists():
+        exe = shutil.which('parakeet-mlx') or str(Path.home() / '.local' / 'bin' / 'parakeet-mlx')
+        if not Path(exe).exists():
+            print('parakeet-mlx non trovato: niente trascrizione di controllo.', file=sys.stderr)
+            return
+        env = dict(os.environ)
+        cached = Path.home() / '.cache' / 'huggingface' / 'hub' / ('models--' + PARAKEET_MODEL.replace('/', '--'))
+        if cached.exists():
+            env.setdefault('HF_HUB_OFFLINE', '1')
+        with tempfile.TemporaryDirectory(dir=out) as tmp:
+            done = subprocess.run([exe, str(wav), '--model', PARAKEET_MODEL, '--output-format', 'json',
+                                   '--output-dir', tmp], env=env, stdout=subprocess.DEVNULL)
+            made = Path(tmp) / f'{wav.stem}.json'
+            if done.returncode != 0 or not made.exists():
+                print('Controllo con Parakeet non riuscito: si va avanti senza.', file=sys.stderr)
+                return
+            made.rename(path)
+    sentences = json.loads(path.read_text())['sentences']
+    (out / 'controllo-parakeet.txt').write_text(
+        '\n'.join(f"[{ts(s['start'])}] {s['text'].strip()}" for s in sentences) + '\n')
 
 
 def diarize(wav: Path, out: Path, speakers: int | None) -> list[dict] | None:
@@ -136,12 +204,17 @@ def main() -> None:
     ap.add_argument('audio', type=Path, nargs='+', help='uno o più file, nell\'ordine della riunione')
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--speakers', type=int, default=None, help='numero di persone, se noto')
-    ap.add_argument('--prompt', default=PROMPT, help='nomi e termini da suggerire a Whisper')
+    ap.add_argument('--engine', choices=['cohere', 'whisper'], default='cohere',
+                    help='chi scrive il testo: Cohere Transcribe 2 (base) o Whisper')
+    ap.add_argument('--no-control', action='store_true', help='salta la seconda trascrizione con Parakeet')
+    ap.add_argument('--prompt', default=PROMPT, help='nomi e termini da suggerire a Whisper (Cohere non li usa)')
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
     wav = to_wav(args.audio, args.out)
-    segments = transcribe(wav, args.out, args.prompt)
+    segments = transcribe_cohere(wav, args.out) if args.engine == 'cohere' else transcribe(wav, args.out, args.prompt)
+    if not args.no_control:
+        control(wav, args.out)
     turns = diarize(wav, args.out, args.speakers)
     blocks = merge(segments, turns)
     if turns:
@@ -156,7 +229,7 @@ def main() -> None:
         lines.append(f"{who}[{ts(b['start'])}] {text}")
     (args.out / 'trascrizione.md').write_text('\n\n'.join(lines) + '\n')
     speakers = sorted({b['speaker'] for b in blocks if b['speaker']})
-    print(f"Fatto: {len(lines)} blocchi, parlanti: {', '.join(speakers) or 'non separati'} → {args.out / 'trascrizione.md'}")
+    print(f"Fatto con {args.engine}: {len(lines)} blocchi, parlanti: {', '.join(speakers) or 'non separati'} → {args.out / 'trascrizione.md'}")
 
 
 if __name__ == '__main__':
